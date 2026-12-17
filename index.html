@@ -1,0 +1,123 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="운행일지">
+<meta name="theme-color" content="#1f4e79"><title>운행일지</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.4 -apple-system,"Malgun Gothic",sans-serif;background:#f2f4f7;color:#222;padding-bottom:40px}
+header{background:#1f4e79;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+header b{flex:1}header input,header select{font-size:15px;padding:6px;border-radius:6px;border:0;max-width:48%}
+nav{display:flex;background:#fff;position:sticky;top:0;border-bottom:1px solid #ddd;z-index:5}
+nav button{flex:1;padding:12px 0;border:0;background:none;font-size:15px}nav .on{border-bottom:3px solid #1f4e79;font-weight:700;color:#1f4e79}
+.card{background:#fff;margin:10px;padding:12px;border-radius:10px;box-shadow:0 1px 3px #0002}
+h3{margin:0 0 8px}label{display:block;margin:8px 0;font-size:14px;color:#555}
+input,select{width:100%;font-size:16px;padding:10px;border:1px solid #ccc;border-radius:8px;margin-top:3px;background:#fff}
+.chk{display:flex;gap:8px;align-items:center;font-size:16px;color:#222}.chk input{width:22px;height:22px;margin:0}
+.btn{width:100%;padding:13px;margin-top:10px;border:0;border-radius:8px;background:#1f4e79;color:#fff;font-size:17px}.alt{background:#2e8b57}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ir{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #eee}.ir span{flex:1;font-size:14px}
+.sg{width:44px;height:40px;border:1px solid #bbb;border-radius:8px;background:#fff;font-size:20px}
+.on.o{background:#2e8b57;color:#fff}.on.t{background:#e0a800;color:#fff}.on.x{background:#c0392b;color:#fff}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 3px;border-bottom:1px solid #eee;text-align:left}
+.s{font-size:12px;padding:6px 10px;border:1px solid #999;border-radius:6px;background:#fff;margin-left:4px}
+#toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 18px;border-radius:20px;display:none;z-index:99}
+#modal{position:fixed;inset:0;background:#000c;display:none;z-index:50;padding:10px;overflow:auto}#modal img{width:100%}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script></head>
+<body><div id="app"></div><div id="toast"></div><div id="modal" onclick="this.style.display='none'"></div>
+<script>
+const SB='https://ryeeorizuznngrfgtkzk.supabase.co',KEY='sb_publishable__sy_N4q0cFse4SzVUi5sfQ_VRoxlF6c';
+const db=supabase.createClient(SB,KEY);
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const ITEMS=['엔진오일·오일 양 정도','브레이크 및 클러치 오일 양','냉각수 양','각종 벨트 느슨함과 손상','밧데리 충전상태','냉·난방장치의 작동상태','안전벨트 정상작동 유무','윈도우 브러쉬 작동상태','등화장치 점등 및 파손 여부','조향장치 작동 여부','각종 장치의 오일 누수 여부','타이어 균열 및 손상 마모','소화기·비상망치 상태','차량 소독 상태'];
+const DRV=['운수종사자 음주여부','운수종사자 건강상태','운수종사자 휴식여부'],SYM={o:'○',t:'△',x:'×'};
+let me,prof,tab='trip',ym=today().slice(0,7),who='',names={},st={};
+const isA=()=>prof&&prof.role==='admin',won=()=>isA()&&!who;
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2500)};
+const rng=()=>{const[y,m]=ym.split('-').map(Number),n=new Date(y,m,1);return[ym+'-01',n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-01']};
+async function load(t,col){const[a,b]=rng();let q=db.from(t).select('*').gte(col,a).lt(col,b).order(col);if(who)q=q.eq('driver_id',who);return(await q).data||[]}
+const nmh=()=>won()?'<th>기사</th>':'',nmd=r=>won()?`<td>${esc(names[r.driver_id])}</td>`:'';
+const tm=t=>t?t.slice(0,5):'',won2=n=>(n||0).toLocaleString();
+
+function authView(){$('#app').innerHTML=`<div class=card style="margin-top:60px"><h3>🚌 운행일지</h3>
+<label>이메일<input id=em type=email autocapitalize=off></label><label>비밀번호 (6자 이상)<input id=pw type=password></label>
+<label>이름 (처음 가입할 때만)<input id=nm></label>
+<button class=btn onclick=login()>로그인</button><button class="btn alt" onclick=signup()>처음 가입</button></div>`}
+async function login(){const{error}=await db.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});error?toast('로그인 실패: '+error.message):init()}
+async function signup(){if(!$('#nm').value.trim())return toast('이름을 입력해 주세요');const{error,data}=await db.auth.signUp({email:$('#em').value.trim(),password:$('#pw').value,options:{data:{name:$('#nm').value.trim()}}});if(error)return toast(error.message);data.session?init():toast('메일 인증이 필요합니다')}
+async function init(){const{data:{session}}=await db.auth.getSession();if(!session)return authView();me=session.user;
+prof=(await db.from('profiles').select('*').eq('id',me.id).single()).data||{name:'',role:'driver'};
+((await db.from('profiles').select('id,name')).data||[]).forEach(p=>names[p.id]=p.name);render()}
+
+async function render(){const tabs=[['trip','운행'],['insp','점검'],['exp','영수증'],['sale','매출']];if(isA())tabs.push(['adm','관리']);
+$('#app').innerHTML=`<header><b>${esc(prof.name)}${isA()?' (관리자)':''}</b><button class=s onclick="db.auth.signOut().then(()=>location.reload())">로그아웃</button>
+<input type=month value="${ym}" onchange="ym=this.value;render()">${isA()?`<select onchange="who=this.value;render()"><option value="">전체 기사</option>${Object.entries(names).map(([i,n])=>`<option value="${i}" ${who==i?'selected':''}>${esc(n)}</option>`).join('')}</select>`:''}</header>
+<nav>${tabs.map(t=>`<button class="${t[0]==tab?'on':''}" onclick="tab='${t[0]}';render()">${t[1]}</button>`).join('')}</nav><div id=v>불러오는 중…</div>`;
+$('#v').innerHTML=await V[tab]();if(A[tab])A[tab]()}
+const V={},A={};
+
+V.trip=async()=>{const rows=await load('trip_logs','log_date'),last={};
+const tr=rows.map(r=>{let km='';if(r.odometer!=null){const p=last[r.driver_id];if(p!=null)km=r.odometer-p;last[r.driver_id]=r.odometer}
+return`<tr><td>${+r.log_date.slice(8)}일</td>${nmd(r)}<td>${r.off_day?'휴무':esc(r.destination)}</td><td>${tm(r.depart_time)}~${tm(r.arrive_time)}</td><td>${km}</td></tr>`}).join('');
+return`<div class=card><h3>운행 입력</h3><label>날짜<input type=date id=d value="${today()}" onchange="fillTrip()"></label>
+<label class=chk><input type=checkbox id=off> 운행 안 함 (휴무)</label><label>차량번호<input id=veh></label><label>운행내역 (목적지)<input id=dest></label>
+<div class=g2><label>출발<input type=time id=dep></label><label>도착<input type=time id=arr></label>
+<label>휴식(분)<input type=number id=rest inputmode=numeric></label><label>요소수(L)<input type=number id=ur inputmode=decimal></label></div>
+<label>계기판 누적 km (당일 거리는 자동 계산)<input type=number id=odo inputmode=numeric></label><button class=btn onclick=saveTrip()>저장</button></div>
+<div class=card><h3>${ym} 운행 기록</h3><table><tr><th>일</th>${nmh()}<th>내역</th><th>시간</th><th>km</th></tr>${tr}</table></div>`};
+A.trip=()=>fillTrip();
+async function fillTrip(){const{data:r}=await db.from('trip_logs').select('*').eq('driver_id',me.id).eq('log_date',$('#d').value).maybeSingle();
+const s=(i,v)=>$('#'+i).value=v??'';$('#off').checked=!!(r&&r.off_day);s('veh',r?r.vehicle:localStorage.veh);s('dest',r&&r.destination);s('dep',r&&tm(r.depart_time));s('arr',r&&tm(r.arrive_time));s('rest',r&&r.rest_minutes);s('ur',r&&r.urea_liters);s('odo',r&&r.odometer)}
+async function saveTrip(){const o=$('#off').checked,v=i=>$('#'+i).value;
+const r={driver_id:me.id,log_date:v('d'),vehicle:v('veh')||null,off_day:o,destination:o?null:v('dest')||null,depart_time:o?null:v('dep')||null,arrive_time:o?null:v('arr')||null,rest_minutes:o?null:+v('rest')||null,urea_liters:o?null:+v('ur')||null,odometer:o?null:+v('odo')||null};
+localStorage.veh=v('veh');const{error}=await db.from('trip_logs').upsert(r,{onConflict:'driver_id,log_date'});toast(error?error.message:'저장됨');if(!error)render()}
+
+V.insp=async()=>{const rows=await load('inspections','log_date');
+const tr=rows.map(r=>{const bad=Object.values({...r.items,...r.driver_check}).filter(x=>x!='o').length;return`<tr><td>${+r.log_date.slice(8)}일</td>${nmd(r)}<td>${esc(r.vehicle)}</td><td>${bad?'이상 '+bad+'건':'전체 양호'}</td></tr>`}).join('');
+return`<div class=card><h3>점검 입력</h3><label>날짜<input type=date id=d value="${today()}" onchange="fillInsp()"></label><label>차량번호<input id=veh></label>
+<button class="btn alt" style="margin:0 0 8px" onclick=allOk()>전체 양호 ○</button><div id=grid></div><label>비고<input id=note></label><button class=btn onclick=saveInsp()>저장</button></div>
+<div class=card><h3>${ym} 점검 기록</h3><table><tr><th>일</th>${nmh()}<th>차량</th><th>결과</th></tr>${tr}</table></div>`};
+A.insp=()=>fillInsp();
+function grid(){const row=(L,k)=>`<div class=ir><span>${L}</span>${['o','t','x'].map(v=>`<button class="sg ${st[k]==v?'on '+v:''}" onclick="st['${k}']='${v}';grid()">${SYM[v]}</button>`).join('')}</div>`;
+$('#grid').innerHTML='<b>차량 점검 (○양호 △점검 ×교환)</b>'+ITEMS.map((n,i)=>row(n,'i'+i)).join('')+'<b>일일 기사점검</b>'+DRV.map((n,i)=>row(n,'d'+i)).join('')}
+function allOk(){ITEMS.forEach((_,i)=>st['i'+i]='o');DRV.forEach((_,i)=>st['d'+i]='o');grid()}
+async function fillInsp(){const{data:r}=await db.from('inspections').select('*').eq('driver_id',me.id).eq('log_date',$('#d').value).maybeSingle();
+st=r?{...r.items,...r.driver_check}:{};$('#veh').value=r?r.vehicle||'':localStorage.veh||'';$('#note').value=r&&r.note||'';grid()}
+async function saveInsp(){if(Object.keys(st).length<17)return toast('모든 항목을 선택해 주세요 (전체 양호 버튼 사용)');
+const items={},dc={};Object.entries(st).forEach(([k,v])=>(k[0]=='i'?items:dc)[k]=v);localStorage.veh=$('#veh').value;
+const{error}=await db.from('inspections').upsert({driver_id:me.id,log_date:$('#d').value,vehicle:$('#veh').value||null,items,driver_check:dc,note:$('#note').value||null},{onConflict:'driver_id,log_date'});toast(error?error.message:'저장됨');if(!error)render()}
+
+V.exp=async()=>{const rows=await load('expenses','expense_date'),sum=k=>rows.filter(r=>r.kind==k).reduce((a,r)=>a+r.total,0);
+const tr=rows.map(r=>`<tr><td>${+r.expense_date.slice(8)}일</td>${nmd(r)}<td>${r.kind=='card'?'카드':'정비'}</td><td>${esc(r.content)}</td><td>${won2(r.total)}</td><td>${r.receipt_path?`<button class=s onclick="showRc('${r.receipt_path}')">사진</button>`:''}<button class=s onclick="delRow('expenses','${r.id}')">삭제</button></td></tr>`).join('');
+return`<div class=card><h3>영수증 입력</h3><label>구분<select id=kind><option value=card>법인카드·현금 영수증</option><option value=maintenance>차량 정비</option></select></label>
+<label>일자<input type=date id=d value="${today()}"></label><label>내용 (주유, 소화기 구매 등)<input id=ct></label>
+<div class=g2><label>과세금액<input type=number id=tx inputmode=numeric oninput=calcV(1)></label><label>VAT (자동 10%)<input type=number id=vt inputmode=numeric oninput=calcV(0)></label></div>
+<b>합계: <span id=tot>0</span>원</b><label>비고<input id=note></label><label>영수증 사진<input type=file id=rc accept="image/*" capture=environment></label><button class=btn onclick=saveExp()>저장</button></div>
+<div class=card><h3>${ym} 내역</h3><p>카드 합계 <b>${won2(sum('card'))}</b>원 · 정비 합계 <b>${won2(sum('maintenance'))}</b>원</p><table>${tr}</table></div>`};
+function calcV(a){if(a)$('#vt').value=Math.round(+$('#tx').value*0.1);$('#tot').textContent=won2((+$('#tx').value||0)+(+$('#vt').value||0))}
+async function saveExp(){let p=null;const f=$('#rc').files[0];
+if(f){p=me.id+'/'+Date.now()+'.'+(f.name.split('.').pop()||'jpg');const u=await db.storage.from('receipts').upload(p,f,{contentType:f.type});if(u.error)return toast(u.error.message)}
+const{error}=await db.from('expenses').insert({driver_id:me.id,kind:$('#kind').value,expense_date:$('#d').value,content:$('#ct').value||null,taxable:+$('#tx').value||0,vat:+$('#vt').value||0,note:$('#note').value||null,receipt_path:p});toast(error?error.message:'저장됨');if(!error)render()}
+async function showRc(p){const{data}=await db.storage.from('receipts').createSignedUrl(p,300);if(!data)return toast('사진을 불러올 수 없어요');const m=$('#modal');m.innerHTML=`<img src="${data.signedUrl}">`;m.style.display='block'}
+async function delRow(t,id){if(!confirm('삭제할까요?'))return;const{error}=await db.from(t).delete().eq('id',id);toast(error?error.message:'삭제됨');render()}
+
+V.sale=async()=>{const rows=await load('card_sales','sale_date'),tot=rows.reduce((a,r)=>a+r.amount,0);
+const tr=rows.map(r=>`<tr><td>${+r.sale_date.slice(8)}일</td>${nmd(r)}<td>${won2(r.amount)}</td><td>${esc(r.note)}</td><td><button class=s onclick="delRow('card_sales','${r.id}')">삭제</button></td></tr>`).join('');
+return`<div class=card><h3>카드결제 매출 입력</h3><label>일자<input type=date id=d value="${today()}"></label><label>금액(원)<input type=number id=am inputmode=numeric></label><label>비고<input id=note></label><button class=btn onclick=saveSale()>저장</button></div>
+<div class=card><h3>${ym} 매출 합계 ${won2(tot)}원</h3><table><tr><th>일</th>${nmh()}<th>금액</th><th>비고</th><th></th></tr>${tr}</table></div>`};
+async function saveSale(){if(!+$('#am').value)return toast('금액을 입력해 주세요');const{error}=await db.from('card_sales').insert({driver_id:me.id,sale_date:$('#d').value,amount:+$('#am').value,note:$('#note').value||null});toast(error?error.message:'저장됨');if(!error)render()}
+
+V.adm=async()=>{const[t,e,s]=await Promise.all([load('trip_logs','log_date'),load('expenses','expense_date'),load('card_sales','sale_date')]);
+const tr=Object.entries(names).filter(([i])=>!who||i==who).map(([i,n])=>{const T=t.filter(r=>r.driver_id==i),od=T.map(r=>r.odometer).filter(x=>x!=null);
+return`<tr><td>${esc(n)}</td><td>${T.filter(r=>!r.off_day).length}일</td><td>${od.length>1?Math.max(...od)-Math.min(...od):'-'}</td><td>${won2(e.filter(r=>r.driver_id==i).reduce((a,r)=>a+r.total,0))}</td><td>${won2(s.filter(r=>r.driver_id==i).reduce((a,r)=>a+r.amount,0))}</td></tr>`}).join('');
+return`<div class=card><h3>${ym} 월 취합</h3><table><tr><th>기사</th><th>운행</th><th>km</th><th>지출</th><th>매출</th></tr>${tr}</table></div>
+<div class=card><h3>엑셀(CSV) 내려받기</h3><button class=btn onclick="dl('trip')">운행일지</button><button class=btn onclick="dl('insp')">차량점검표</button><button class=btn onclick="dl('exp')">영수증·정비 내역</button><button class=btn onclick="dl('sale')">카드매출</button></div>`};
+function csv(name,head,rows){const s=[head,...rows].map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+s],{type:'text/csv'}));a.download=name+'_'+ym+'.csv';a.click()}
+async function dl(k){const n=r=>names[r.driver_id]||'';
+if(k=='trip')csv('운행일지',['날짜','기사','차량','구분','운행내역','출발','도착','휴식(분)','요소수(L)','누적km'],(await load('trip_logs','log_date')).map(r=>[r.log_date,n(r),r.vehicle,r.off_day?'휴무':'운행',r.destination,tm(r.depart_time),tm(r.arrive_time),r.rest_minutes,r.urea_liters,r.odometer]));
+if(k=='insp')csv('차량점검표',['날짜','기사','차량',...ITEMS,...DRV,'비고'],(await load('inspections','log_date')).map(r=>[r.log_date,n(r),r.vehicle,...ITEMS.map((_,i)=>SYM[r.items['i'+i]]||''),...DRV.map((_,i)=>SYM[r.driver_check['d'+i]]||''),r.note]));
+if(k=='exp')csv('영수증정비내역',['구분','일자','기사','내용','과세금액','VAT','합계','비고'],(await load('expenses','expense_date')).map(r=>[r.kind=='card'?'법인카드/현금':'차량정비',r.expense_date,n(r),r.content,r.taxable,r.vat,r.total,r.note]));
+if(k=='sale')csv('카드매출',['일자','기사','금액','비고'],(await load('card_sales','sale_date')).map(r=>[r.sale_date,n(r),r.amount,r.note]))}
+init();
+</script></body></html>
