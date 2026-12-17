@@ -1,18 +1,19 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="운행일지">
-<meta name="theme-color" content="#1f4e79"><title>운행일지</title>
+<meta name="theme-color" content="#e41e26"><title>버스랜드 운행일지</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box}body{margin:0;font:16px/1.4 -apple-system,"Malgun Gothic",sans-serif;background:#f2f4f7;color:#222;padding-bottom:40px}
-header{background:#1f4e79;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+header{background:#d6202a;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 header b{flex:1}header input,header select{font-size:15px;padding:6px;border-radius:6px;border:0;max-width:48%}
 nav{display:flex;background:#fff;position:sticky;top:0;border-bottom:1px solid #ddd;z-index:5}
-nav button{flex:1;padding:12px 0;border:0;background:none;font-size:15px}nav .on{border-bottom:3px solid #1f4e79;font-weight:700;color:#1f4e79}
+nav button{flex:1;padding:12px 0;border:0;background:none;font-size:15px}nav .on{border-bottom:3px solid #d6202a;font-weight:700;color:#d6202a}
 .card{background:#fff;margin:10px;padding:12px;border-radius:10px;box-shadow:0 1px 3px #0002}
 h3{margin:0 0 8px}label{display:block;margin:8px 0;font-size:14px;color:#555}
 input,select{width:100%;font-size:16px;padding:10px;border:1px solid #ccc;border-radius:8px;margin-top:3px;background:#fff}
 .chk{display:flex;gap:8px;align-items:center;font-size:16px;color:#222}.chk input{width:22px;height:22px;margin:0}
-.btn{width:100%;padding:13px;margin-top:10px;border:0;border-radius:8px;background:#1f4e79;color:#fff;font-size:17px}.alt{background:#2e8b57}
+.btn{width:100%;padding:13px;margin-top:10px;border:0;border-radius:8px;background:#d6202a;color:#fff;font-size:17px}.alt{background:#2e8b57}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ir{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #eee}.ir span{flex:1;font-size:14px}
 .sg{width:44px;height:40px;border:1px solid #bbb;border-radius:8px;background:#fff;font-size:20px}
@@ -39,10 +40,10 @@ async function load(t,col){const[a,b]=rng();let q=db.from(t).select('*').gte(col
 const nmh=()=>won()?'<th>기사</th>':'',nmd=r=>won()?`<td>${esc(names[r.driver_id])}</td>`:'';
 const tm=t=>t?t.slice(0,5):'',won2=n=>(n||0).toLocaleString();
 
-function authView(){$('#app').innerHTML=`<div class=card style="margin-top:60px"><h3>🚌 운행일지</h3>
+function authView(){$('#app').innerHTML=`<div style="min-height:100vh;background:url(bg.jpg) 0 0/620px auto;padding:calc(110px + env(safe-area-inset-top)) 0 40px"><div class=card style="background:#fffffff0"><h3>운행일지 로그인</h3>
 <label>이메일<input id=em type=email autocapitalize=off></label><label>비밀번호 (6자 이상)<input id=pw type=password></label>
 <label>이름 (처음 가입할 때만)<input id=nm></label>
-<button class=btn onclick=login()>로그인</button><button class="btn alt" onclick=signup()>처음 가입</button></div>`}
+<button class=btn onclick=login()>로그인</button><button class="btn alt" onclick=signup()>처음 가입</button></div></div>`}
 async function login(){const{error}=await db.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});error?toast('로그인 실패: '+error.message):init()}
 async function signup(){if(!$('#nm').value.trim())return toast('이름을 입력해 주세요');const{error,data}=await db.auth.signUp({email:$('#em').value.trim(),password:$('#pw').value,options:{data:{name:$('#nm').value.trim()}}});if(error)return toast(error.message);data.session?init():toast('메일 인증이 필요합니다')}
 async function init(){const{data:{session}}=await db.auth.getSession();if(!session)return authView();me=session.user;
