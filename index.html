@@ -66,7 +66,7 @@ const tr=rows.map(r=>`<tr><td>${+r.log_date.slice(8)}일</td>${nmd(r)}<td>${r.of
 return`<div class=card><h3>운행 입력</h3><label>날짜<input type=date id=d value="${today()}" onchange="fillTrip()"></label>
 <label class=chk><input type=checkbox id=off> 운행 안 함 (휴무)</label><label>차량번호<input id=veh></label><label>운행내역 (목적지)<input id=dest></label>
 <div class=g2><label>출발<input type=time id=dep></label><label>도착<input type=time id=arr></label>
-<label>휴식(분)<input type=number id=rest inputmode=numeric></label><label>요소수(L)<input type=number id=ur inputmode=decimal></label></div>
+<label>휴식(분)<input type=number id=rest inputmode=numeric></label><label>요소수(통)<input type=number id=ur inputmode=decimal></label></div>
 <label>계기판 누적 km<input type=number id=odo inputmode=numeric oninput="$('#odh').textContent=nf(this.value)+' km'"><b id=odh></b></label>
 <label>당일 km (매월 1일만 직접 입력 · 그 외에는 비워두면 계기판으로 자동 계산)<input type=number id=dk inputmode=numeric></label><button class=btn onclick=saveTrip()>저장</button></div>
 <div class=card><h3>${ym} 운행 기록</h3><table><tr><th>일</th>${nmh()}<th>내역</th><th>시간</th><th>당일km</th><th></th></tr>${tr}</table></div>`};
@@ -95,7 +95,7 @@ const{error}=await db.from('inspections').upsert({driver_id:me.id,log_date:$('#d
 V.exp=async()=>{const rows=await load('expenses','expense_date'),sum=k=>rows.filter(r=>r.kind==k).reduce((a,r)=>a+r.total,0);
 const tr=rows.map(r=>`<tr><td>${+r.expense_date.slice(8)}일</td>${nmd(r)}<td>${r.kind=='card'?'카드':'정비'}</td><td>${esc(r.content)}</td><td>${won2(r.total)}</td><td>${r.receipt_path?`<button class=s onclick="showRc('${r.receipt_path}')">사진</button>`:''}<button class=s onclick="delRow('expenses','${r.id}')">삭제</button></td></tr>`).join('');
 return`<div class=card><h3>영수증 입력</h3><label>구분<select id=kind><option value=card>법인카드·현금 영수증</option><option value=maintenance>차량 정비</option></select></label>
-<label>일자<input type=date id=d value="${today()}"></label><label>내용 (주유, 소화기 구매 등)<input id=ct></label>
+<label>일자<input type=date id=d value="${today()}"></label><label>내용 (주유,세차,주차 등)<input id=ct></label>
 <div class=g2><label>과세금액<input type=number id=tx inputmode=numeric oninput=calcV(1)></label><label>VAT (자동 10%)<input type=number id=vt inputmode=numeric oninput=calcV(0)></label></div>
 <b>합계: <span id=tot>0</span>원</b><label>비고<input id=note></label><label>영수증 사진<input type=file id=rc accept="image/*" capture=environment></label><button class=btn onclick=saveExp()>저장</button></div>
 <div class=card><h3>${ym} 내역</h3><p>카드 합계 <b>${won2(sum('card'))}</b>원 · 정비 합계 <b>${won2(sum('maintenance'))}</b>원</p><table>${tr}</table></div>`};
@@ -134,7 +134,7 @@ const o=XLSX.write(wb,{bookType:'xlsx',type:'array'}),a=document.createElement('
 a.href=URL.createObjectURL(new Blob([o],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name+'_'+ym+'.xlsx';a.click()}
 async function dl(k){const n=r=>names[r.driver_id]||'',N='#,##0';
 if(k=='trip'){const rows=await load('trip_logs','log_date'),last=await prevOdo();
-xl('운행일지',['날짜','기사','차량','구분','운행내역','출발','도착','휴식(분)','요소수(L)','당일km','누적km'],rows.map(r=>[r.log_date,n(r),r.vehicle,r.off_day?'휴무':'운행',r.destination,tm(r.depart_time),tm(r.arrive_time),r.rest_minutes,r.urea_liters,dayKm(r,last),r.odometer]),{7:N,8:'#,##0.##',9:N,10:N})}
+xl('운행일지',['날짜','기사','차량','구분','운행내역','출발','도착','휴식(분)','요소수(통)','당일km','누적km'],rows.map(r=>[r.log_date,n(r),r.vehicle,r.off_day?'휴무':'운행',r.destination,tm(r.depart_time),tm(r.arrive_time),r.rest_minutes,r.urea_liters,dayKm(r,last),r.odometer]),{7:N,8:'#,##0.##',9:N,10:N})}
 if(k=='insp')xl('차량점검표',['날짜','기사','차량',...ITEMS,...DRV,'비고'],(await load('inspections','log_date')).map(r=>[r.log_date,n(r),r.vehicle,...ITEMS.map((_,i)=>SYM[r.items['i'+i]]||''),...DRV.map((_,i)=>SYM[r.driver_check['d'+i]]||''),r.note]));
 if(k=='exp')xl('영수증정비내역',['구분','일자','기사','내용','과세금액','VAT','합계','비고'],(await load('expenses','expense_date')).map(r=>[r.kind=='card'?'법인카드/현금':'차량정비',r.expense_date,n(r),r.content,r.taxable,r.vat,r.total,r.note]),{4:N,5:N,6:N});
 if(k=='sale')xl('카드세금계산서사용대장',['순번','일자','단체명','내용','과세금액','부가세','총액','구분','차량번호','기사'],(await load('card_sales','sale_date')).map((r,i)=>[i+1,r.sale_date,r.group_name,r.content,r.taxable,r.vat,r.amount,r.kind,r.vehicle,n(r)]),{4:N,5:N,6:N})}
