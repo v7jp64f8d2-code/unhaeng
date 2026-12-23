@@ -98,13 +98,12 @@ const tr=rows.map(r=>`<tr><td>${+r.expense_date.slice(8)}일</td>${nmd(r)}<td>${
 return`<div class=card><h3>영수증 입력</h3><label>구분<select id=kind><option value=card>법인카드·세금계산서</option><option value=maintenance>차량 정비</option></select></label>
 <label>일자<input type=date id=d value="${today()}"></label><label>내용 (주유,세차,주차 등)<input id=ct></label>
 <label>합계금액 (영수증의 총 결제금액)<input type=number id=tt inputmode=numeric oninput="calcT('t')"></label><b id=tth></b>
-<div class=g2><label>과세금액<input type=number id=tx inputmode=numeric oninput="calcT('x')"></label><label>VAT (자동 · 영수증과 다르면 수정)<input type=number id=vt inputmode=numeric oninput="calcT('v')"></label></div><label>비고<input id=note></label><label>영수증 사진<input type=file id=rc accept="image/*" capture=environment></label><button class=btn onclick=saveExp()>저장</button></div>
+<div class=g2><label>과세금액<input type=number id=tx inputmode=numeric oninput="calcT('x')"></label><label>VAT (자동 · 영수증과 다르면 수정)<input type=number id=vt inputmode=numeric oninput="calcT('v')"></label></div><label>비고<input id=note></label><button class=btn onclick=saveExp()>저장</button></div>
 <div class=card><h3>${ym} 내역</h3><p>카드 합계 <b>${won2(sum('card'))}</b>원 · 정비 합계 <b>${won2(sum('maintenance'))}</b>원</p><table>${tr}</table></div>`};
 function calcT(w){const T=+$('#tt').value||0;if(!T){$('#tx').value='';$('#vt').value='';$('#tth').textContent='';return}
 if(w=='t'){const v=Math.round(T/11);$('#vt').value=v;$('#tx').value=T-v}else if(w=='v')$('#tx').value=T-(+$('#vt').value||0);else $('#vt').value=T-(+$('#tx').value||0);
 $('#tth').textContent=nf(T)+'원'}
-async function saveExp(){const T=+$('#tt').value||0;if(!T)return toast('합계금액을 입력해 주세요');if((+$('#tx').value||0)+(+$('#vt').value||0)!=T)return toast('과세금액+VAT가 합계와 달라요');let p=null;const f=$('#rc').files[0];
-if(f){p=me.id+'/'+Date.now()+'.'+(f.name.split('.').pop()||'jpg');const u=await db.storage.from('receipts').upload(p,f,{contentType:f.type});if(u.error)return toast(u.error.message)}
+async function saveExp(){const T=+$('#tt').value||0;if(!T)return toast('합계금액을 입력해 주세요');if((+$('#tx').value||0)+(+$('#vt').value||0)!=T)return toast('과세금액+VAT가 합계와 달라요');const p=null;
 const{error}=await db.from('expenses').insert({driver_id:me.id,kind:$('#kind').value,expense_date:$('#d').value,content:$('#ct').value||null,taxable:+$('#tx').value||0,vat:+$('#vt').value||0,note:$('#note').value||null,receipt_path:p});toast(error?error.message:'저장됨');if(!error)render()}
 async function showRc(p){const{data}=await db.storage.from('receipts').createSignedUrl(p,300);if(!data)return toast('사진을 불러올 수 없어요');const m=$('#modal');m.innerHTML=`<img src="${data.signedUrl}">`;m.style.display='block'}
 async function delRow(t,id){if(!confirm('삭제할까요?'))return;const{error}=await db.from(t).delete().eq('id',id);toast(error?error.message:'삭제됨');render()}
